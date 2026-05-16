@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Chatbot</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial;
+}
+
+body {
+    display: flex;
+    height: 100vh;
+    background: #0f0f0f;
+    color: white;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width: 240px;
+    background: #111;
+    padding: 15px;
+    border-right: 1px solid #222;
+}
+
+/* MAIN */
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+#chatbox {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+}
+
+/* CHAT BUBBLES */
+.msg {
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 10px;
+    max-width: 75%;
+}
+
+.user {
+    background: #2d6cdf;
+    margin-left: auto;
+}
+
+.bot {
+    background: #2a2a2a;
+    margin-right: auto;
+}
+
+/* INPUT */
+.input-area {
+    display: flex;
+    padding: 10px;
+    border-top: 1px solid #222;
+    background: #111;
+}
+
+input {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    outline: none;
+    border-radius: 8px;
+    background: #1a1a1a;
+    color: white;
+}
+
+button {
+    margin-left: 10px;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #2d6cdf;
+    color: white;
+    cursor: pointer;
+}
+
+/* 🔥 TYPING ANIMATION */
+.typing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.typing-dots span {
+    width: 6px;
+    height: 6px;
+    background: #aaa;
+    border-radius: 50%;
+    display: inline-block;
+    animation: blink 1.4s infinite both;
+}
+
+.typing-dots span:nth-child(2) {
+    animation-delay: .2s;
+}
+
+.typing-dots span:nth-child(3) {
+    animation-delay: .4s;
+}
+
+@keyframes blink {
+    0%, 80%, 100% { opacity: 0; }
+    40% { opacity: 1; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h3>💬 Chats</h3>
+    <p>New Chat</p>
+</div>
+
+<div class="main">
+
+<div id="chatbox"></div>
+
+<div class="input-area">
+    <input id="msg" placeholder="Type message..." />
+    <button onclick="sendMsg()">Send</button>
+</div>
+
+</div>
+
+<script>
+
+function addMessage(text, type) {
+    let div = document.createElement("div");
+    div.classList.add("msg", type);
+    div.innerText = text;
+    document.getElementById("chatbox").appendChild(div);
+    scrollBottom();
+}
+
+function addTyping() {
+    let div = document.createElement("div");
+    div.id = "typing";
+    div.classList.add("msg", "bot");
+
+    div.innerHTML = `
+        AI is typing
+        <span class="typing-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+        </span>
+    `;
+
+    document.getElementById("chatbox").appendChild(div);
+    scrollBottom();
+}
+
+function removeTyping() {
+    let t = document.getElementById("typing");
+    if (t) t.remove();
+}
+
+function scrollBottom() {
+    let box = document.getElementById("chatbox");
+    box.scrollTop = box.scrollHeight;
+}
+
+async function sendMsg() {
+
+    let input = document.getElementById("msg");
+    let msg = input.value.trim();
+
+    if (!msg) return;
+
+    addMessage("You: " + msg, "user");
+    input.value = "";
+
+    // 🔥 SHOW TYPING
+    addTyping();
+
+    try {
+
+        let res = await fetch("/chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ message: msg })
+        });
+
+        let data = await res.json();
+
+        // 🔥 REMOVE TYPING
+        removeTyping();
+
+        addMessage("AI: " + data.response, "bot");
+
+    } catch (err) {
+
+        removeTyping();
+        addMessage("AI: Error - " + err.message, "bot");
+    }
+}
+
+</script>
+
+</body>
+</html>
